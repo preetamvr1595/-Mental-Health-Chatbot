@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: chats
+    // Fields:
+    //   - userId: string (required, immutable)
+    //   - text: string (required, max 2000 chars)
+    //   - sender: string (required, 'user' | 'ai')
+    //   - emotion: string (optional)
+    //   - isCrisis: bool (optional)
+    //   - timestamp: timestamp (required)
+    //
+    // Collection: moods
+    // Fields:
+    //   - userId: string (required, immutable)
+    //   - date: string (required, YYYY-MM-DD)
+    //   - dominantEmotion: string (required)
+    //   - averageConfidence: number (required)
+    //   - entryCount: number (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "preethamvraykar@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll(['userId', 'text', 'sender', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.text is string && data.text.size() <= 2000 &&
+             data.sender in ['user', 'ai'] &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidMood(data) {
+      return data.keys().hasAll(['userId', 'date', 'dominantEmotion', 'averageConfidence', 'entryCount']) &&
+             data.userId == request.auth.uid &&
+             isValidDateString(data.date) &&
+             data.dominantEmotion is string &&
+             data.averageConfidence is number &&
+             data.entryCount is number;
+    }
+
+    function isValidJournal(data) {
+      return data.keys().hasAll(['userId', 'content', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.content is string && data.content.size() <= 10000 &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidGoal(data) {
+      return data.keys().hasAll(['userId', 'title', 'completed']) &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() <= 200 &&
+             data.completed is bool;
+    }
+
+    function isValidGratitude(data) {
+      return data.keys().hasAll(['userId', 'text', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.text is string && data.text.size() <= 500 &&
+             data.timestamp is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                    request.resource.data.uid == resource.data.uid;
+    }
+
+    match /chats/{chatId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidChat(request.resource.data);
+      allow update: if false; // Chats are immutable
+      allow delete: if isDocOwner();
+    }
+
+    match /moods/{moodId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidMood(request.resource.data);
+      allow update: if isDocOwner() && isValidMood(request.resource.data) &&
+                    request.resource.data.userId == resource.data.userId;
+      allow delete: if isDocOwner();
+    }
+
+    match /journals/{journalId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidJournal(request.resource.data);
+      allow update: if isDocOwner() && isValidJournal(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /goals/{goalId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidGoal(request.resource.data);
+      allow update: if isDocOwner() && isValidGoal(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /gratitude/{gratitudeId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidGratitude(request.resource.data);
+      allow update: if false; // Gratitude entries are usually reflections of a moment
+      allow delete: if isDocOwner();
+    }
+  }
+}

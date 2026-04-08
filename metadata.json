@@ -1,0 +1,5 @@
+{
+  "name": "EmpathAI+",
+  "description": "An AI-powered mental health companion providing empathetic support, mood tracking, and crisis detection.",
+  "requestFramePermissions": ["microphone"]
+}

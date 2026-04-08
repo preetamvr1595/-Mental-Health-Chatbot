@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "responseStyle": { "type": "string", "enum": ["friend", "guide", "motivator", "listener", "calm", "analytical", "adaptive"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A single chat message",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "sender": { "type": "string", "enum": ["user", "ai"] },
+        "emotion": { "type": "string" },
+        "emotionConfidence": { "type": "number" },
+        "isCrisis": { "type": "boolean" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "sender", "timestamp"]
+    },
+    "MoodData": {
+      "title": "MoodData",
+      "description": "Aggregated mood data for a day",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "dominantEmotion": { "type": "string" },
+        "averageConfidence": { "type": "number" },
+        "entryCount": { "type": "integer" }
+      },
+      "required": ["userId", "date", "dominantEmotion"]
+    },
+    "Journal": {
+      "title": "Journal",
+      "description": "Long-form journal entries",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "content": { "type": "string" },
+        "sentiment": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "content", "timestamp"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Mental health goals",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "deadline": { "type": "string", "format": "date" }
+      },
+      "required": ["userId", "title", "completed"]
+    },
+    "GratitudeEntry": {
+      "title": "Gratitude Entry",
+      "description": "A single thing the user is grateful for",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "/chats/{chatId}": {
+      "schema": "Chat",
+      "description": "Chat messages collection"
+    },
+    "/moods/{moodId}": {
+      "schema": "MoodData",
+      "description": "Daily mood summaries"
+    },
+    "/journals/{journalId}": {
+      "schema": "Journal",
+      "description": "User journal entries"
+    },
+    "/goals/{goalId}": {
+      "schema": "Goal",
+      "description": "User mental health goals"
+    },
+    "/gratitude/{gratitudeId}": {
+      "schema": "GratitudeEntry",
+      "description": "User gratitude entries"
+    }
+  }
+}

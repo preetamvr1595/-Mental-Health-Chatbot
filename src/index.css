@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Cabin:wght@400;500;600;700&family=Instrument+Serif:ital,wght@0,400;1,400&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-cabin: "Cabin", sans-serif;
+  --font-serif: "Instrument Serif", serif;
+  --font-body: "Inter", sans-serif;
+
+  --color-primary: #7b39fc;
+  --color-secondary: #2b2344;
+}
+
+body {
+  @apply font-body text-stone-900 bg-white;
+}
+
